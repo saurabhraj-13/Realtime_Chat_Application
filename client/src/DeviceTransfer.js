@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from "react";
 import QRCode from "react-qr-code";
 import {Html5Qrcode} from "html5-qrcode";
-const API_URL=(process.env.REACT_APP_API_URL||"https://realtime-chat-application-2-3aeu.onrender.com").replace(/\/+$/,"");
+import { API_URL } from "./config";
 function DeviceTransfer({onClose,onLogin}){
 const [mode,setMode]=useState("choose");
 const [qrToken,setQrToken]=useState("");

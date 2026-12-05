@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import QRCode from "react-qr-code";
 import { Html5Qrcode } from "html5-qrcode";
+import { API_URL } from "./config";
 
 const SCANNER_ID = "chatwave-quick-chat-scanner";
 

@@ -1,40 +1,22 @@
 import React, { useState } from "react";
-const API_URL = process.env.REACT_APP_API_URL || "http://localhost:5000";
+import { API_URL } from "./config";
 
 function Register({ onBackToLogin }) {
   const [form, setForm] = useState({
-    firstName: "",
-    lastName: "",
     username: "",
     password: ""
   });
 
-  const [showPassword, setShowPassword] =
-    useState(false);
-
-  const [loading, setLoading] =
-    useState(false);
-
-  const [checkingUsername, setCheckingUsername] =
-    useState(false);
-
-  const [usernameStatus, setUsernameStatus] =
-    useState("");
-
-  const [error, setError] =
-    useState("");
-
-  const [message, setMessage] =
-    useState("");
-
-  const [suggestions, setSuggestions] =
-    useState([]);
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [checkingUsername, setCheckingUsername] = useState(false);
+  const [usernameStatus, setUsernameStatus] = useState("");
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [suggestions, setSuggestions] = useState([]);
 
   const updateField = (event) => {
-    const {
-      name,
-      value
-    } = event.target;
+    const { name, value } = event.target;
 
     setForm((previous) => ({
       ...previous,
@@ -50,23 +32,13 @@ function Register({ onBackToLogin }) {
     }
   };
 
-
-  // =====================================================
-  // CHECK USERNAME
-  // =====================================================
-
   const checkUsername = async () => {
-    const username =
-      form.username.trim();
+    const username = form.username.trim();
 
-    if (!username) {
-      return;
-    }
+    if (!username) return;
 
     if (username.length < 3) {
-      setUsernameStatus(
-        "Username must be at least 3 characters"
-      );
+      setUsernameStatus("Username must be at least 3 characters");
       return;
     }
 
@@ -79,235 +51,93 @@ function Register({ onBackToLogin }) {
         `${API_URL}/api/auth/check-username/${encodeURIComponent(username)}`
       );
 
-      const data =
-        await response.json();
+      const data = await response.json();
 
-      console.log(
-        "Username check response:",
-        data
-      );
-
-      if (
-        response.ok &&
-        data.available === true
-      ) {
-        setUsernameStatus(
-          "✓ Username is available"
-        );
-
+      if (response.ok && data.available === true) {
+        setUsernameStatus("✓ Username is available");
         setSuggestions([]);
-      } else if (
-        response.ok &&
-        data.available === false
-      ) {
-        setUsernameStatus(
-          "Username already exists"
-        );
-
-        setSuggestions(
-          Array.isArray(data.suggestions)
-            ? data.suggestions
-            : []
-        );
+      } else if (response.ok && data.available === false) {
+        setUsernameStatus("Username already exists");
+        setSuggestions(Array.isArray(data.suggestions) ? data.suggestions : []);
       } else {
         setUsernameStatus("");
       }
-
-    } catch (error) {
-      console.error(
-        "Username check error:",
-        error
-      );
-
-      // Do NOT block registration
-      // if username checking fails.
+    } catch (err) {
+      console.error("Username check error:", err);
       setUsernameStatus("");
     } finally {
       setCheckingUsername(false);
     }
   };
 
-
-  // =====================================================
-  // REGISTER
-  // =====================================================
-
   const handleRegister = async (event) => {
     event.preventDefault();
-
     setError("");
     setMessage("");
 
-    const firstName =
-      form.firstName.trim();
+    const username = form.username.trim();
+    const password = form.password;
 
-    const lastName =
-      form.lastName.trim();
-
-    const username =
-      form.username.trim();
-
-    const password =
-      form.password;
-
-    if (
-      !firstName ||
-      !lastName ||
-      !username ||
-      !password
-    ) {
-      setError(
-        "Please fill in all fields."
-      );
+    if (!username || !password) {
+      setError("Please fill in all fields.");
       return;
     }
 
     if (username.length < 3) {
-      setError(
-        "Username must be at least 3 characters."
-      );
+      setError("Username must be at least 3 characters.");
       return;
     }
 
     if (password.length < 6) {
-      setError(
-        "Password must be at least 6 characters."
-      );
+      setError("Password must be at least 6 characters.");
       return;
     }
 
     setLoading(true);
 
     try {
-      const response = await fetch(
-        `${API_URL}/api/auth/register`,
-        {
-          method: "POST",
+      const response = await fetch(`${API_URL}/api/auth/register`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          username,
+          password
+        })
+      });
 
-          headers: {
-            "Content-Type":
-              "application/json"
-          },
+      const data = await response.json();
 
-          body: JSON.stringify({
-            firstName,
-            lastName,
-            username,
-            password
-          })
-        }
-      );
-
-      const data =
-        await response.json();
-
-      console.log(
-        "Registration response:",
-        data
-      );
-
-      // Registration failed
       if (!response.ok) {
-        setError(
-          data.message ||
-          "Registration failed."
-        );
-
+        setError(data.message || "Registration failed.");
         return;
       }
 
-      // Registration successful
-      setMessage(
-        "✓ Registration successful! Please login."
-      );
-
-      setForm({
-        firstName: "",
-        lastName: "",
-        username: "",
-        password: ""
-      });
-
+      setMessage("✓ Registration successful! Please login.");
+      setForm({ username: "", password: "" });
       setUsernameStatus("");
 
       setTimeout(() => {
         onBackToLogin();
       }, 1200);
-
-    } catch (error) {
-      console.error(
-        "Registration error:",
-        error
-      );
-
-      setError(
-        "Unable to connect to ChatWave server."
-      );
-
+    } catch (err) {
+      console.error("Registration error:", err);
+      setError("Unable to connect to ChatWave server.");
     } finally {
       setLoading(false);
     }
   };
 
-
-  // =====================================================
-  // UI
-  // =====================================================
-
   return (
     <div className="auth-page">
-
       <div className="auth-card register-card">
+        <div className="chatwave-logo">💬</div>
 
-        <div className="chatwave-logo">
-          💬
-        </div>
+        <h1 className="auth-title">Create Account</h1>
+        <p className="auth-subtitle">Join ChatWave and start chatting</p>
 
-        <h1 className="auth-title">
-          Create Account
-        </h1>
-
-        <p className="auth-subtitle">
-          Join ChatWave and start chatting
-        </p>
-
-
-        <form
-          onSubmit={handleRegister}
-          className="auth-form"
-        >
-
-          {/* FIRST + LAST NAME */}
-
-          <div className="name-row">
-
-            <input
-              className="auth-input"
-              type="text"
-              name="firstName"
-              placeholder="First Name"
-              value={form.firstName}
-              onChange={updateField}
-              autoComplete="given-name"
-              required
-            />
-
-            <input
-              className="auth-input"
-              type="text"
-              name="lastName"
-              placeholder="Last Name"
-              value={form.lastName}
-              onChange={updateField}
-              autoComplete="family-name"
-              required
-            />
-
-          </div>
-
-
-          {/* USERNAME */}
-
+        <form onSubmit={handleRegister} className="auth-form">
           <input
             className="auth-input"
             type="text"
@@ -339,23 +169,16 @@ function Register({ onBackToLogin }) {
                 marginTop: "-8px",
                 marginBottom: "8px",
                 fontSize: "13px",
-                color:
-                  usernameStatus.startsWith("✓")
-                    ? "#16a34a"
-                    : "#dc2626"
+                color: usernameStatus.startsWith("✓") ? "#16a34a" : "#dc2626"
               }}
             >
               {usernameStatus}
             </p>
           )}
 
-
-          
-          {/* USERNAME SUGGESTIONS */}
           {suggestions.length > 0 && (
             <div className="username-warning">
               <p>Try one of these usernames:</p>
-
               <div className="suggestion-list">
                 {suggestions.map((suggestion) => (
                   <button
@@ -367,7 +190,6 @@ function Register({ onBackToLogin }) {
                         ...previous,
                         username: suggestion
                       }));
-
                       setUsernameStatus("✓ Username selected");
                       setSuggestions([]);
                       setError("");
@@ -377,30 +199,17 @@ function Register({ onBackToLogin }) {
                   </button>
                 ))}
               </div>
-
             </div>
           )}
 
-          {/* PASSWORD */}
-
           <div
             className="password-wrapper"
-            style={{
-              position: "relative",
-              width: "100%"
-            }}
+            style={{ position: "relative", width: "100%" }}
           >
-
             <input
               className="auth-input"
-              style={{
-                paddingRight: "50px"
-              }}
-              type={
-                showPassword
-                  ? "text"
-                  : "password"
-              }
+              style={{ paddingRight: "50px" }}
+              type={showPassword ? "text" : "password"}
               name="password"
               placeholder="Create a password"
               value={form.password}
@@ -411,17 +220,8 @@ function Register({ onBackToLogin }) {
 
             <button
               type="button"
-              onClick={() =>
-                setShowPassword(
-                  (previous) =>
-                    !previous
-                )
-              }
-              aria-label={
-                showPassword
-                  ? "Hide password"
-                  : "Show password"
-              }
+              onClick={() => setShowPassword((previous) => !previous)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
               style={{
                 position: "absolute",
                 right: "10px",
@@ -435,48 +235,17 @@ function Register({ onBackToLogin }) {
                 color: "#667781"
               }}
             >
-              {showPassword
-                ? "🙈"
-                : "👁️"}
+              {showPassword ? "🙈" : "👁️"}
             </button>
-
           </div>
 
+          {error && <p className="auth-error">{error}</p>}
+          {message && <p className="auth-success">{message}</p>}
 
-          {/* ERROR */}
-
-          {error && (
-            <p className="auth-error">
-              {error}
-            </p>
-          )}
-
-
-          {/* SUCCESS */}
-
-          {message && (
-            <p className="auth-success">
-              {message}
-            </p>
-          )}
-
-
-          {/* REGISTER BUTTON */}
-
-          <button
-            type="submit"
-            className="auth-button"
-            disabled={loading}
-          >
-            {loading
-              ? "Creating Account..."
-              : "Create Account"}
+          <button type="submit" className="auth-button" disabled={loading}>
+            {loading ? "Creating Account..." : "Create Account"}
           </button>
-
         </form>
-
-
-        {/* BACK TO LOGIN */}
 
         <button
           type="button"
@@ -485,9 +254,7 @@ function Register({ onBackToLogin }) {
         >
           ← Back to Login
         </button>
-
       </div>
-
     </div>
   );
 }

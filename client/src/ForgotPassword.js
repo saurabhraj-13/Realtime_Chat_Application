@@ -1,9 +1,6 @@
 
 import React, { useState } from "react";
-
-const API_URL =
-  process.env.REACT_APP_API_URL ||
-  "https://realtime-chat-application-2-3aeu.onrender.com";
+import { API_URL } from "./config";
 
 function ForgotPassword({ onBackToLogin }) {
   const [username, setUsername] = useState("");
