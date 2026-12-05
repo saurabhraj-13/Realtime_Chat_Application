@@ -15,3 +15,11 @@ server/firebase-service-account.json.json
 
 # Build output
 client/dist/
+
+node_modules/
+.env
+.env.*
+!.env.example
+build/
+dist/
+.DS_Store
